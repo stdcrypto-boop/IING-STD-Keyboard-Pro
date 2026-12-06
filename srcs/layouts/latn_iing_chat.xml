@@ -1,0 +1,69 @@
+<?xml version='1.0' encoding='utf-8'?>
+<keyboard name="IING-STD Chatting" script="latin" bottom_row="false" embedded_number_row="true">
+  <row height="0.8">
+    <key c="1" width="1" />
+    <key c="2" width="1" />
+    <key c="3" width="1" />
+    <key c="4" width="1" />
+    <key c="5" width="1" />
+    <key c="6" width="1" />
+    <key c="7" width="1" />
+    <key c="8" width="1" />
+    <key c="9" width="1" />
+    <key c="0" width="1" />
+  </row>
+  <row height="0.76">
+    <key c="esc" width="1" nw="loc home" role="action" />
+    <key c="tab" width="1" nw="loc end" role="action" />
+    <key c="ctrl" width="1" nw="loc meta" ne="loc switch_greekmath" role="action" />
+    <key c="alt" width="1" role="action" />
+    <key c="fn" width="1" nw="loc compose" role="action" />
+    <key c="left" width="1" />
+    <key c="up" width="1" nw="loc page_up" />
+    <key c="down" width="1" sw="loc page_down" />
+    <key c="right" width="1" />
+    <key c="config" width="1" ne="loc voice_typing" se="loc change_method" role="action" />
+  </row>
+  <row>
+    <key c="q" se="loc esc" />
+    <key c="w" nw="~" sw="\@" />
+    <key c="e" nw="!" sw="\#" se="loc €" />
+    <key c="r" sw="$" />
+    <key c="t" sw="%" />
+    <key c="y" sw="^" />
+    <key c="u" sw="&amp;" />
+    <key c="i" sw="*" />
+    <key c="o" sw="(" se=")" />
+    <key c="p" />
+  </row>
+  <row>
+    <key shift="0.5" c="a" nw="loc tab" ne="`" />
+    <key c="s" ne="loc §" sw="loc ß" />
+    <key c="d" />
+    <key c="f" />
+    <key c="g" ne="-" sw="_" />
+    <key c="h" ne="=" sw="+" />
+    <key c="j" se="}" sw="{" />
+    <key c="k" sw="[" se="]" />
+    <key c="l" ne="|" sw="\\" />
+  </row>
+  <row>
+    <key width="1.5" role="action" c="shift" ne="loc capslock" />
+    <key c="z" />
+    <key c="x" ne="loc †" />
+    <key c="c" ne="&lt;" />
+    <key c="v" ne="&gt;" />
+    <key c="b" ne="\?" sw="/" />
+    <key c="n" ne=":" sw=";" />
+    <key c="m" ne="&quot;" sw="'" />
+    <key width="1.5" role="action" c="backspace" ne="delete" />
+  </row>
+  <row height="0.95">
+    <key c="switch_numeric" width="1.1" role="action" />
+    <key c="switch_clipboard" width="1.0" nw="switch_emoji" role="action" />
+    <key c="," width="1" />
+    <key c="space" width="4.7" w="cursor_left" e="cursor_right" s="switch_forward" n="switch_backward" role="space_bar" />
+    <key c="." width="1" />
+    <key c="enter" width="1.2" nw="action" role="action" />
+  </row>
+</keyboard>

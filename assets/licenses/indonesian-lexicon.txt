@@ -1,0 +1,12 @@
+IING-STD Keyboard Pro Indonesian prediction wordlist
+
+Data by Leipzig Corpora Collection, https://wortschatz.uni-leipzig.de/en/download/
+Compiled by Helium314 and contributors for aosp-dictionaries:
+https://codeberg.org/Helium314/aosp-dictionaries/src/commit/55e6d1c64ad72481d5615113b1c94f0716617016/wordlists_experimental/main_id.source
+Source file: wordlists_experimental/main_id.combined
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+This fork selects the top 15,000 terms using the source scores, filters terms
+to lowercase a-z tokens, does not use the source bigrams, and changes the format
+to TSV. The generation script is scripts/build-iing-id.py.
