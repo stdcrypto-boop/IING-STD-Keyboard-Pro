@@ -171,9 +171,10 @@ public class Keyboard2 extends InputMethodService
 
   @Override
   public void onDestroy() {
-    super.onDestroy();
-
+    DirectBootAwarePreferences.get_shared_preferences(this)
+        .unregisterOnSharedPreferenceChangeListener(this);
     _foldStateTracker.close();
+    super.onDestroy();
   }
 
   private void create_keyboard_view()
@@ -281,6 +282,7 @@ public class Keyboard2 extends InputMethodService
   @Override
   public void onStartInputView(EditorInfo info, boolean restarting)
   {
+    super.onStartInputView(info, restarting);
     _terminal = ProWords.terminal(info.packageName);
     _config.editor_config.refresh(info, getResources());
     if (_terminal)
@@ -298,21 +300,13 @@ public class Keyboard2 extends InputMethodService
       super.setExtractViewShown(false);
   }
 
-  private View _iingAttachedInputView;
-
   @Override
   public void setInputView(View v)
   {
-    // Avoid detaching and reattaching the same keyboard on every editor focus.
-    if (v == _iingAttachedInputView && v.getParent() != null) {
-      updateSoftInputWindowLayoutParams();
-      return;
-    }
     ViewParent parent = v.getParent();
     if (parent != null && parent instanceof ViewGroup)
       ((ViewGroup)parent).removeView(v);
     super.setInputView(v);
-    _iingAttachedInputView = v;
     updateSoftInputWindowLayoutParams();
     v.requestApplyInsets();
   }
@@ -324,6 +318,7 @@ public class Keyboard2 extends InputMethodService
   }
 
   private void updateSoftInputWindowLayoutParams() {
+    if (getWindow() == null || getWindow().getWindow() == null) return;
     final Window window = getWindow().getWindow();
     // On API >= 35, Keyboard2View behaves as edge-to-edge
     // APIs 30 to 34 have visual artifact when edge-to-edge is enabled
@@ -338,6 +333,7 @@ public class Keyboard2 extends InputMethodService
     }
     updateLayoutHeightOf(window, ViewGroup.LayoutParams.MATCH_PARENT);
     final View inputArea = window.findViewById(android.R.id.inputArea);
+    if (inputArea == null || !(inputArea.getParent() instanceof View)) return;
 
     updateLayoutHeightOf(
             (View) inputArea.getParent(),
