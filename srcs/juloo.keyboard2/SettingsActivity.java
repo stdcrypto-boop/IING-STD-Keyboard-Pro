@@ -58,6 +58,51 @@ public class SettingsActivity extends PreferenceActivity
       return true;
     });
 
+    android.preference.ListPreference theme = (android.preference.ListPreference)findPreference("theme");
+    theme.setOnPreferenceClickListener(p -> {
+      // Use a separate preview dialog rather than immediately saving a theme.
+      android.widget.LinearLayout panel = new android.widget.LinearLayout(this);
+      panel.setOrientation(android.widget.LinearLayout.VERTICAL);
+      int pad = Math.round(12 * getResources().getDisplayMetrics().density);
+      panel.setPadding(pad,pad,pad,pad);
+      android.widget.Spinner choices = new android.widget.Spinner(this);
+      choices.setAdapter(new android.widget.ArrayAdapter<CharSequence>(this, android.R.layout.simple_spinner_dropdown_item, theme.getEntries()));
+      choices.setSelection(Math.max(0,theme.findIndexOfValue(theme.getValue())));
+      panel.addView(choices);
+      android.widget.LinearLayout sample = new android.widget.LinearLayout(this);
+      sample.setOrientation(android.widget.LinearLayout.VERTICAL);
+      panel.addView(sample);
+      choices.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+        public void onNothingSelected(android.widget.AdapterView<?> parent){}
+        public void onItemSelected(android.widget.AdapterView<?> parent, android.view.View view,int pos,long id){
+          String name=theme.getEntries()[pos].toString().toLowerCase(java.util.Locale.ROOT);
+          int bg=0xff222431, key=0xff363c4a, fg=0xffffffff;
+          if(name.contains("amoled")||name.contains("hitam")){bg=0xff000000;key=0xff222222;}
+          else if(name.contains("tosca")){bg=0xff123c38;key=0xff28655d;}
+          else if(name.contains("burgundy")){bg=0xff280f20;key=0xff61223f;}
+          else if(name.contains("gold")){bg=0xff392c15;key=0xff705526;fg=0xffffe2a0;}
+          else if(name.contains("silver")||name.contains("terang")||name.contains("putih")||name.contains("epaper")){bg=0xffa6adb7;key=0xffe1e5eb;fg=0xff26303b;}
+          else if(name.contains("hutan")){bg=0xff203626;key=0xff38583c;}
+          else if(name.contains("gurun")){bg=0xff69503a;key=0xff947454;}
+          sample.removeAllViews();sample.setBackgroundColor(bg);
+          for(String letters:new String[]{"1234567890","QWERTYUIOP","ASDFGHJKL","ZXCVBNM"}){
+            android.widget.LinearLayout row=new android.widget.LinearLayout(SettingsActivity.this);
+            sample.addView(row);
+            for(char ch:letters.toCharArray()){
+              android.widget.TextView cell=new android.widget.TextView(SettingsActivity.this);
+              cell.setText(String.valueOf(ch));cell.setTextColor(fg);cell.setGravity(17);cell.setTextSize(16);
+              android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable();
+              shape.setColor(key);shape.setCornerRadius(pad/2f);cell.setBackground(shape);
+              android.widget.LinearLayout.LayoutParams lp=new android.widget.LinearLayout.LayoutParams(0,pad*3,1);
+              lp.setMargins(2,2,2,2);row.addView(cell,lp);
+            }
+          }
+        }
+      });
+      new android.app.AlertDialog.Builder(this).setTitle("Pratinjau warna tema (perkiraan)").setView(panel)
+        .setNegativeButton("Batal",null).setPositiveButton("Terapkan",(d,w)->theme.setValueIndex(choices.getSelectedItemPosition())).show();
+      return true;
+    });
     boolean foldableDevice = FoldStateTracker.isFoldableDevice(this);
     findPreference("margin_bottom_portrait_unfolded").setEnabled(foldableDevice);
     findPreference("margin_bottom_landscape_unfolded").setEnabled(foldableDevice);
