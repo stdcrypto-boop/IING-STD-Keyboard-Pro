@@ -12,9 +12,41 @@ import java.nio.charset.StandardCharsets;
 public final class ProWords
 {
   private static volatile String[] lexicon;
+  private static android.content.SharedPreferences personal;
+  private static final java.util.Map<String,Integer> learned = new java.util.HashMap<>();
+  public static synchronized void learn(String word) {
+    if (personal == null || word == null || word.length() > 100) return;
+    if (!word.matches("[\\p{L}]{3,40}") &&
+        !word.matches("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,24}")) return;
+    if (!learned.containsKey(word) && learned.size() >= 500) {
+      String least = java.util.Collections.min(learned.keySet(), java.util.Comparator.comparingInt(learned::get));
+      learned.remove(least); personal.edit().remove(least).apply();
+    }
+    int n = Math.min(10000, learned.getOrDefault(word,0)+1);
+    learned.put(word,n); personal.edit().putInt(word,n).apply();
+  }
+  public static synchronized List<String> personalSuggestions(String prefix,int limit) {
+    ArrayList<String> out = new ArrayList<>();
+    if(prefix.length()<2) return out;
+    String lower=prefix.toLowerCase(Locale.ROOT);
+    for(String w:learned.keySet()) if(w.length()>prefix.length() && w.toLowerCase(Locale.ROOT).startsWith(lower)) out.add(w);
+    out.sort((a,b)->{int c=Integer.compare(learned.get(b),learned.get(a));return c==0?a.compareTo(b):c;});
+    return new ArrayList<>(out.subList(0,Math.min(limit,out.size())));
+  }
+  public static synchronized void clearPersonal() {
+    learned.clear(); if(personal!=null) personal.edit().clear().apply();
+  }
+
 
   public static void load(Context context)
   {
+    synchronized(ProWords.class) {
+      if(personal == null) {
+        personal=context.getApplicationContext().getSharedPreferences("iing_personal_words",Context.MODE_PRIVATE);
+        for(java.util.Map.Entry<String,?> e:personal.getAll().entrySet())
+          if(e.getValue() instanceof Integer) learned.put(e.getKey(),(Integer)e.getValue());
+      }
+    }
     if (lexicon != null) return;
     Context app = context.getApplicationContext();
     new Thread(() -> {
