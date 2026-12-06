@@ -23,6 +23,7 @@ public final class CurrentlyTypedWord
   boolean _enabled = false;
   boolean _learn = false;
   boolean _typed_here = false;
+  StringBuilder _personalToken = new StringBuilder();
   /** The current word is empty while the selection is ongoing. */
   boolean _has_selection = false;
   /** Used to avoid concurrent refreshes in [delayed_refresh()]. */
@@ -64,6 +65,7 @@ public final class CurrentlyTypedWord
     _ic = ic;
     _enabled = true;
     EditorConfig e = conf.editor_config;
+    _personalToken.setLength(0);
     _learn = e.allow_personal_learning && conf.iing_predictions;
     _typed_here = false;
     _has_selection = e.initial_sel_start != e.initial_sel_end;
@@ -81,8 +83,16 @@ public final class CurrentlyTypedWord
   {
     if (!_enabled)
       return;
-    if (_learn && _typed_here && !_has_selection && _w_cursor == 0 && s.equals(" "))
-      ProWords.learn(_w.toString());
+    if (_learn && !_has_selection && _w_cursor == 0) {
+      if (s.equals(" ")) {
+        ProWords.learn(_personalToken.toString());
+        _personalToken.setLength(0);
+      } else if (s.matches("[A-Za-z0-9._%+@-]+") && _personalToken.length()+s.length() <= 100) {
+        _personalToken.append(s);
+      } else {
+        _personalToken.setLength(0);
+      }
+    } else _personalToken.setLength(0);
     _typed_here = !_has_selection && _w_cursor == 0 && !s.isEmpty() && is_word_char(s.codePointAt(0)) && (_w.length()==0 || _typed_here);
     _has_selection = false;
     type_chars(s);
@@ -96,7 +106,7 @@ public final class CurrentlyTypedWord
     if (!_enabled)
       return;
     boolean new_has_sel = newSelStart != newSelEnd;
-    if (new_has_sel || newSelStart != _cursor) _typed_here = false;
+    if (new_has_sel || newSelStart != _cursor) { _typed_here = false; _personalToken.setLength(0); }
     if (new_has_sel || _has_selection) // Selection was on or is now on.
     {
       _cursor = newSelStart;
@@ -134,6 +144,7 @@ public final class CurrentlyTypedWord
   {
     if (!_enabled)
       return;
+    _personalToken.setLength(0);
     int len = _w.length();
     int c = len + _w_cursor;
     _w.delete(Math.max(c - remove_before, 0), Math.max(Math.min(c + remove_after, len), 0));
@@ -198,6 +209,7 @@ public final class CurrentlyTypedWord
   void refresh_current_word()
   {
     _typed_here = false;
+    _personalToken.setLength(0);
     Logs.debug("Refresh current word");
     _refresh_pending = false;
     _w_cursor = 0;
