@@ -17,6 +17,8 @@ public final class KeyEventHandler
              CurrentlyTypedWord.Callback
 {
   Config _config;
+  boolean terminalShortcutMode;
+  final StringBuilder terminalCode = new StringBuilder();
   IReceiver _recv;
   Autocapitalisation _autocap;
   Suggestions _suggestions;
@@ -51,6 +53,8 @@ public final class KeyEventHandler
   public void started()
   {
     InputConnection ic = _recv.getCurrentInputConnection();
+    terminalCode.setLength(0);
+    terminalShortcutMode = _recv.iing_terminal();
     _autocap.started(_config, ic);
     _typedword.started(_config, ic);
     _suggestions.started();
@@ -107,6 +111,8 @@ public final class KeyEventHandler
     _next_last_action = LastAction.OTHER;
     Pointers.Modifiers old_mods = _mods;
     update_meta_state(mods);
+    if (terminalShortcutMode && key.getKind() != KeyValue.Kind.Char && key.getKind() != KeyValue.Kind.Editing)
+      terminalCode.setLength(0);
     switch (key.getKind())
     {
       case Char: send_text(String.valueOf(key.getChar())); break;
@@ -263,6 +269,11 @@ public final class KeyEventHandler
     InputConnection conn = _recv.getCurrentInputConnection();
     if (conn == null)
       return;
+    if (terminalShortcutMode) {
+      if (_meta_state == 0 && text.matches("[a-zA-Z0-9]") && terminalCode.length() < 32)
+        terminalCode.append(text);
+      else terminalCode.setLength(0);
+    }
     _autocap.typed(text);
     _typedword.typed(text);
     conn.commitText(text, 1);
@@ -294,6 +305,8 @@ public final class KeyEventHandler
   @SuppressLint("InlinedApi")
   void handle_editing_key(KeyValue.Editing ev)
   {
+    if (terminalShortcutMode && ev != KeyValue.Editing.SPACE_BAR)
+      terminalCode.setLength(0);
     switch (ev)
     {
       case COPY: if(_typedword.is_selection_not_empty()) send_context_menu_action(android.R.id.copy); break;
@@ -554,6 +567,16 @@ public final class KeyEventHandler
   /** Implement autocorrect when enabled in the settings. */
   void handle_space_bar()
   {
+    if (terminalShortcutMode) {
+      String code = terminalCode.toString();
+      terminalCode.setLength(0);
+      String expansion = code.isEmpty() || _meta_state != 0 ? null : _recv.iing_shortcut(code);
+      if (expansion != null && !expansion.matches("(?s).*[\\x00-\\x1f\\x7f-\\x9f].*")) {
+        for (int i = 0; i < code.length(); i++) send_key_down_up(KeyEvent.KEYCODE_DEL);
+        send_text(expansion + " ");
+      } else send_text(" ");
+      return;
+    }
     if (_config.editor_config.should_show_candidates_view
         && !_typedword.is_selection_not_empty()
         && _typedword.cursor_relative() == 0
@@ -596,6 +619,7 @@ public final class KeyEventHandler
 
   public static interface IReceiver extends Suggestions.Callback
   {
+    default boolean iing_terminal() { return false; }
     default String iing_shortcut(String word) { return null; }
 
     public void handle_event_key(KeyValue.Event ev);
