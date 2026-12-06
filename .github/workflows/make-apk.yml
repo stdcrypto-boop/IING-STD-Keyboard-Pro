@@ -20,11 +20,32 @@ jobs:
         with:
           packages: 'platform-tools'
       - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0' 'ndk;27.3.13750724'
-      - run: gradle --no-daemon testDebugUnitTest assembleDebug
+      - name: Prepare permanent signing key
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/keyboard-pro.p12"
+      - name: Build signed APK
+        if: github.event_name != 'pull_request'
+        env:
+          DEBUG_KEYSTORE: ${{ runner.temp }}/keyboard-pro.p12
+          DEBUG_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          DEBUG_KEY_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          DEBUG_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+        run: gradle --no-daemon testDebugUnitTest assembleDebug
+      - name: Test pull request
+        if: github.event_name == 'pull_request'
+        run: gradle --no-daemon testDebugUnitTest assembleDebug
       - run: python3 scripts/test-iing-layouts.py
       - run: |
           cp build/outputs/apk/debug/*.apk IING-STD-Keyboard-Pro-1.3.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify IING-STD-Keyboard-Pro-1.3.apk
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs IING-STD-Keyboard-Pro-1.3.apk | grep -i 'cf590ee2ba063a8c5d4cfd6c83a6c92a07baa861'
+          fi
           sha256sum IING-STD-Keyboard-Pro-1.3.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
