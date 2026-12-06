@@ -463,7 +463,7 @@ public class Keyboard2View extends View
     boolean oldBold = p.isFakeBoldText();
     Paint.Style oldStyle = p.getStyle();
     float oldStroke = p.getStrokeWidth();
-    if (!kv.hasFlagsAny(KeyValue.FLAG_KEY_FONT)) {
+    if (!kv.hasFlagsAny(KeyValue.FLAG_KEY_FONT) && !kv.getString().matches("[½¼¾⅓⅔⅛⅜⅝⅞¹²³⁴⁵⁶⁷⁸⁹⁰]")) {
       String weight = Config.globalPrefs().getString("iing_font_weight", "normal");
       if ("bold".equals(weight) || "heavy".equals(weight)) p.setFakeBoldText(true);
       if ("heavy".equals(weight)) {

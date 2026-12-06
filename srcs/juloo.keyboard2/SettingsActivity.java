@@ -26,6 +26,10 @@ public class SettingsActivity extends PreferenceActivity
     }
     catch (Exception _e) { fallbackEncrypted(); return; }
     addPreferencesFromResource(R.xml.settings);
+    int margin = Math.round(16 * getResources().getDisplayMetrics().density);
+    android.widget.ListView list = getListView();
+    list.setPadding(margin, list.getPaddingTop(), margin, list.getPaddingBottom());
+    list.setClipToPadding(true);
     findPreference("iing_data").setOnPreferenceClickListener(preference -> {
       startActivity(new android.content.Intent(this, ProDataActivity.class));
       return true;
