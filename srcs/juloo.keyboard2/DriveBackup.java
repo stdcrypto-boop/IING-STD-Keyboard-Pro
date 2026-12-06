@@ -25,7 +25,7 @@ final class DriveBackup {
     if(account==null || !GoogleSignIn.hasPermissions(account,new Scope(SCOPE))) {
       ((Activity)a).startActivityForResult(client().getSignInIntent(),REQUEST); return;
     }
-    new AlertDialog.Builder(a).setTitle("Cadangan Google Drive").setMessage(account.getEmail()+"\nCadangan terakhir: "+a.getSharedPreferences("iing_drive_status",0).getString("last_"+account.getId(),"Belum tercatat"))
+    new AlertDialog.Builder(a).setTitle("Cadangan Google Drive\n"+account.getEmail()+"\nCadangan terakhir: "+a.getSharedPreferences("iing_drive_status",0).getString("last_"+account.getId(),"Belum tercatat"))
       .setItems(new String[]{"Cadangkan sekarang","Pulihkan cadangan","Keluar akun"},(d,i)->{
         if(i==2) client().signOut().addOnCompleteListener(t->message("Akun dilepas"));
         else if(i==0) new AlertDialog.Builder(a).setMessage("Cadangkan data lokal? Cadangan Google sebelumnya akan diganti. Jika baru instal ulang, pulihkan terlebih dahulu.").setNegativeButton("Batal",null).setPositiveButton("Cadangkan",(x,y)->transfer(account,true)).show();
