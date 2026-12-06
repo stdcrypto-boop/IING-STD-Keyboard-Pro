@@ -4,7 +4,9 @@ import android.content.*;
 import android.widget.Toast;
 import com.google.android.gms.auth.api.signin.*;
 import com.google.android.gms.common.api.Scope;
-import com.google.android.gms.auth.GoogleAuthUtil;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.tasks.Tasks;
 import java.net.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -57,7 +59,16 @@ final class DriveBackup {
   boolean runTransfer(GoogleSignInAccount account,boolean save,boolean automatic) {
     synchronized(LOCK) {
       try {
-        String token=GoogleAuthUtil.getToken(a,account.getAccount(),"oauth2:"+SCOPE);
+        AuthorizationRequest authorization=AuthorizationRequest.builder()
+          .setAccount(account.getAccount())
+          .setRequestedScopes(java.util.Collections.singletonList(new Scope(SCOPE))).build();
+        com.google.android.gms.auth.api.identity.AuthorizationResult authorized=Tasks.await(
+          Identity.getAuthorizationClient(a).authorize(authorization),30,java.util.concurrent.TimeUnit.SECONDS);
+        if(authorized.hasResolution() || authorized.getAccessToken()==null) {
+          if(!automatic) message("Izin Drive belum tersedia. Keluar akun lalu masuk kembali.");
+          return false;
+        }
+        String token=authorized.getAccessToken();
         String root="https://www.googleapis.com/drive/v3/files";
         String query=URLEncoder.encode("name = 'iing-keyboard.json' and trashed = false","UTF-8");
         JSONArray files=new JSONObject(request(token,"GET",root+"?spaces=appDataFolder&q="+query+"&fields=files(id)&pageSize=100",null,null)).getJSONArray("files");
