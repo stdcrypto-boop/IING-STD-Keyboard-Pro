@@ -298,13 +298,21 @@ public class Keyboard2 extends InputMethodService
       super.setExtractViewShown(false);
   }
 
+  private View _iingAttachedInputView;
+
   @Override
   public void setInputView(View v)
   {
+    // Avoid detaching and reattaching the same keyboard on every editor focus.
+    if (v == _iingAttachedInputView && v.getParent() != null) {
+      updateSoftInputWindowLayoutParams();
+      return;
+    }
     ViewParent parent = v.getParent();
     if (parent != null && parent instanceof ViewGroup)
       ((ViewGroup)parent).removeView(v);
     super.setInputView(v);
+    _iingAttachedInputView = v;
     updateSoftInputWindowLayoutParams();
     v.requestApplyInsets();
   }
