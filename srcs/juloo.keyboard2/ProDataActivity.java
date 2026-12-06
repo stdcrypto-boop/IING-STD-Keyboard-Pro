@@ -43,13 +43,6 @@ public final class ProDataActivity extends Activity
         try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); }
         catch (Exception unavailable) { message("Buka pengaturan cadangan Android"); }
       }).setNegativeButton("Tutup", null).show());
-    button(content, "Cadangan otomatis Android", () -> new AlertDialog.Builder(this)
-      .setTitle("Cadangan otomatis Android")
-      .setMessage("Shortcut dan clipboard yang disematkan dapat dicadangkan oleh Android jika cadangan Google dan enkripsi perangkat aktif. Jadwal dan pemulihan ditentukan Android. Ekspor JSON tetap disarankan sebelum uninstall.")
-      .setPositiveButton("Pengaturan", (d,w) -> {
-        try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); }
-        catch (Exception unavailable) { message("Buka pengaturan cadangan Android"); }
-      }).setNegativeButton("Tutup", null).show());
     button(content, "Google Drive — cadangan", () -> new DriveBackup(this).show());
     button(content, "Pengaturan lanjutan", () -> advanced.setVisibility(advanced.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
     content.addView(advanced);
