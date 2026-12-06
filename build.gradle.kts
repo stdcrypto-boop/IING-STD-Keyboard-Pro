@@ -6,6 +6,7 @@ plugins {
 }
 
 dependencies {
+  implementation("com.google.android.gms:play-services-auth:21.3.0")
   // Following versions of androidx.window require sdk version 23
   implementation("androidx.window:window-java:1.4.0")
   implementation("androidx.core:core:1.16.0") // Version 1.17.0 available with sdk 36

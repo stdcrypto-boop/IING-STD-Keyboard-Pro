@@ -50,6 +50,7 @@ public final class ProDataActivity extends Activity
         try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); }
         catch (Exception unavailable) { message("Buka pengaturan cadangan Android"); }
       }).setNegativeButton("Tutup", null).show());
+    button(content, "Google Drive — cadangan", () -> new DriveBackup(this).show());
     button(content, "Pengaturan lanjutan", () -> advanced.setVisibility(advanced.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
     content.addView(advanced);
     button(advanced, "Impor shortcut dari TSV", () -> new AlertDialog.Builder(this)
@@ -158,6 +159,7 @@ public final class ProDataActivity extends Activity
   @Override protected void onActivityResult(int request, int status, Intent data)
   {
     super.onActivityResult(request, status, data);
+    if (request == DriveBackup.REQUEST) { new DriveBackup(this).result(data); return; }
     if (status != RESULT_OK || data == null || data.getData() == null) return;
     try
     {
