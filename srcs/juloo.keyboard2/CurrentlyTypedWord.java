@@ -21,6 +21,8 @@ public final class CurrentlyTypedWord
   /** This can be disabled if the editor doesn't support looking at the text
       before the cursor. */
   boolean _enabled = false;
+  boolean _learn = false;
+  boolean _typed_here = false;
   /** The current word is empty while the selection is ongoing. */
   boolean _has_selection = false;
   /** Used to avoid concurrent refreshes in [delayed_refresh()]. */
@@ -62,6 +64,8 @@ public final class CurrentlyTypedWord
     _ic = ic;
     _enabled = true;
     EditorConfig e = conf.editor_config;
+    _learn = e.allow_personal_learning && conf.iing_predictions;
+    _typed_here = false;
     _has_selection = e.initial_sel_start != e.initial_sel_end;
     _cursor = e.initial_sel_start;
     _w_cursor = 0;
@@ -77,6 +81,9 @@ public final class CurrentlyTypedWord
   {
     if (!_enabled)
       return;
+    if (_learn && _typed_here && !_has_selection && _w_cursor == 0 && s.equals(" "))
+      ProWords.learn(_w.toString());
+    _typed_here = !_has_selection && _w_cursor == 0 && !s.isEmpty() && is_word_char(s.codePointAt(0)) && (_w.length()==0 || _typed_here);
     _has_selection = false;
     type_chars(s);
     callback();
@@ -89,6 +96,7 @@ public final class CurrentlyTypedWord
     if (!_enabled)
       return;
     boolean new_has_sel = newSelStart != newSelEnd;
+    if (new_has_sel || newSelStart != _cursor) _typed_here = false;
     if (new_has_sel || _has_selection) // Selection was on or is now on.
     {
       _cursor = newSelStart;
@@ -189,6 +197,7 @@ public final class CurrentlyTypedWord
   /** Refresh the current word by immediately querying the editor. */
   void refresh_current_word()
   {
+    _typed_here = false;
     Logs.debug("Refresh current word");
     _refresh_pending = false;
     _w_cursor = 0;
