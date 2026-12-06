@@ -39,6 +39,7 @@ public final class EditorConfig
   /** Suggestions. */
   // Doesn't override [_config.suggestions_enabled].
   public boolean should_show_candidates_view;
+  public boolean allow_personal_learning;
 
   public EditorConfig() {}
 
@@ -46,6 +47,16 @@ public final class EditorConfig
   {
     int inputType = info.inputType & InputType.TYPE_MASK_CLASS;
     int options = info.imeOptions;
+    int variation = info.inputType & InputType.TYPE_MASK_VARIATION;
+    allow_personal_learning = inputType == InputType.TYPE_CLASS_TEXT
+      && (options & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0
+      && (info.inputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0
+      && !ProWords.terminal(info.packageName)
+      && (variation == InputType.TYPE_TEXT_VARIATION_NORMAL
+        || variation == InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE
+        || variation == InputType.TYPE_TEXT_VARIATION_LONG_MESSAGE
+        || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS);
     /* Selection mode.
        Editors with [TYPE_NULL] are for example Termux and Emacs. */
     selection_mode_enabled = inputType != InputType.TYPE_NULL;
