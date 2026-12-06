@@ -53,6 +53,18 @@ public final class Suggestions
         for (String candidate : words) suggestions[count++] = candidate;
       }
     }
+    if (_config.iing_predictions && _config.editor_config.allow_personal_learning) {
+      List<String> personal = ProWords.personalSuggestions(word, MAX_COUNT);
+      if (!personal.isEmpty()) {
+        java.util.LinkedHashSet<String> merged = new java.util.LinkedHashSet<>(personal);
+        for(int i=0;i<count;i++) if(suggestions[i]!=null) merged.add(suggestions[i]);
+        count=0;
+        for(String candidate:merged) {
+          if(count==MAX_COUNT) break;
+          suggestions[count++]=candidate;
+        }
+      }
+    }
     _callback.set_suggestions(this);
   }
 
