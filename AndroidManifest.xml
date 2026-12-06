@@ -5,6 +5,7 @@
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 
   <application android:label="@string/app_name" android:allowBackup="true" android:fullBackupContent="@xml/iing_backup_rules" android:dataExtractionRules="@xml/iing_data_extraction_rules" android:icon="@drawable/iing_logo" android:hardwareAccelerated="false">
+    <service android:name=".DriveAuto" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
     <activity android:name=".ProDataActivity" android:theme="@style/appTheme" android:exported="false"/>
     <service android:name="juloo.keyboard2.Keyboard2" android:label="@string/app_name" android:permission="android.permission.BIND_INPUT_METHOD" android:exported="true" android:directBootAware="true">
       <intent-filter>

@@ -13,8 +13,9 @@ import org.json.*;
 final class DriveBackup {
   static final int REQUEST = 84;
   static final String SCOPE = "https://www.googleapis.com/auth/drive.appdata";
-  final Activity a;
-  DriveBackup(Activity activity) { a=activity; }
+  final Context a;
+  static final Object LOCK = new Object();
+  DriveBackup(Context activity) { a=activity; }
   GoogleSignInClient client() {
     return GoogleSignIn.getClient(a,new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
       .requestEmail().requestScopes(new Scope(SCOPE)).build());
@@ -22,7 +23,7 @@ final class DriveBackup {
   void show() {
     GoogleSignInAccount account=GoogleSignIn.getLastSignedInAccount(a);
     if(account==null || !GoogleSignIn.hasPermissions(account,new Scope(SCOPE))) {
-      a.startActivityForResult(client().getSignInIntent(),REQUEST); return;
+      ((Activity)a).startActivityForResult(client().getSignInIntent(),REQUEST); return;
     }
     new AlertDialog.Builder(a).setTitle("Cadangan Google Drive").setMessage(account.getEmail()+"\nCadangan terakhir: "+a.getSharedPreferences("iing_drive_status",0).getString("last_"+account.getId(),"Belum tercatat"))
       .setItems(new String[]{"Cadangkan sekarang","Pulihkan cadangan","Keluar akun"},(d,i)->{
@@ -36,7 +37,7 @@ final class DriveBackup {
     try { GoogleSignIn.getSignedInAccountFromIntent(data).getResult(com.google.android.gms.common.api.ApiException.class); show(); }
     catch(Exception e) { message("Login gagal atau dibatalkan"); }
   }
-  void message(String s) { a.runOnUiThread(()->Toast.makeText(a,s,Toast.LENGTH_LONG).show()); }
+  void message(String s) { new android.os.Handler(android.os.Looper.getMainLooper()).post(()->Toast.makeText(a,s,Toast.LENGTH_LONG).show()); }
   String request(String token,String method,String url,byte[] body,String type) throws Exception {
     HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
     try {
@@ -50,7 +51,11 @@ final class DriveBackup {
     } finally {c.disconnect();}
   }
   void transfer(GoogleSignInAccount account,boolean save) {
-    new Thread(()->{
+    new Thread(()->{ runTransfer(account,save,false); },"iing-drive").start();
+  }
+  static String hash(byte[] bytes) throws Exception { return android.util.Base64.encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(bytes),android.util.Base64.NO_WRAP); }
+  boolean runTransfer(GoogleSignInAccount account,boolean save,boolean automatic) {
+    synchronized(LOCK) {
       try {
         String token=GoogleAuthUtil.getToken(a,account.getAccount(),"oauth2:"+SCOPE);
         String root="https://www.googleapis.com/drive/v3/files";
@@ -59,6 +64,16 @@ final class DriveBackup {
         String id=files.length()==0?null:files.getJSONObject(0).getString("id");
         if(save){
           byte[] bytes=new JSONObject().put("format","iing-keyboard-1").put("settings",new JSONObject()).put("clips",ProData.clips(a)).put("shortcuts",new JSONObject(ProData.shortcuts(a).getAll())).toString().getBytes(StandardCharsets.UTF_8);
+          String digest=hash(bytes);
+          SharedPreferences state=a.getSharedPreferences("iing_drive_status",0);
+          String key="hash_"+account.getId();
+          if(automatic){
+            String previous=state.getString(key,"");
+            if(previous.isEmpty() || id==null) return true;
+            byte[] remote=request(token,"GET",root+"/"+id+"?alt=media",null,null).getBytes(StandardCharsets.UTF_8);
+            if(!hash(remote).equals(previous)) return true;
+            if(digest.equals(previous)) return true;
+          }
           if(id==null){
             JSONObject meta=new JSONObject().put("name","iing-keyboard.json").put("parents",new JSONArray().put("appDataFolder"));
             String boundary="iing_"+java.util.UUID.randomUUID();
@@ -66,13 +81,16 @@ final class DriveBackup {
             request(token,"POST","https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",multipart.getBytes(StandardCharsets.UTF_8),"multipart/related; boundary="+boundary);
           } else request(token,"PATCH","https://www.googleapis.com/upload/drive/v3/files/"+id+"?uploadType=media",bytes,"application/json");
           a.getSharedPreferences("iing_drive_status",0).edit().putString("last_"+account.getId(),java.text.DateFormat.getDateTimeInstance().format(new java.util.Date())).apply();
-          message("Cadangan Google berhasil");
+          state.edit().putString(key,digest).apply();
+          if(!automatic) DriveAuto.schedule(a);
+          if(!automatic) message("Cadangan Google berhasil");
         } else {
-          if(id==null){message("Belum ada cadangan Google");return;}
+          if(id==null){message("Belum ada cadangan Google");return true;}
           String raw=request(token,"GET",root+"/"+id+"?alt=media",null,null);
-          JSONObject restored=new JSONObject(raw); restored.put("settings",new JSONObject()); ProData.restore(a,restored.toString());message("Cadangan Google dipulihkan");
+          JSONObject restored=new JSONObject(raw); restored.put("settings",new JSONObject()); ProData.restore(a,restored.toString());a.getSharedPreferences("iing_drive_status",0).edit().putString("hash_"+account.getId(),hash(raw.getBytes(StandardCharsets.UTF_8))).apply(); DriveAuto.schedule(a); message("Cadangan Google dipulihkan");
         }
-      }catch(Exception e){message("Google Drive gagal: "+e.getClass().getSimpleName());}
-    },"iing-drive").start();
+      return true;
+      }catch(Exception e){if(!automatic) message("Google Drive gagal: "+e.getClass().getSimpleName()); return false;}
+    }
   }
 }
