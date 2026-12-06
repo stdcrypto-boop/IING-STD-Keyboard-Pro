@@ -36,6 +36,13 @@ public final class ProDataActivity extends Activity
     LinearLayout advanced = new LinearLayout(this);
     advanced.setOrientation(LinearLayout.VERTICAL);
     advanced.setVisibility(View.GONE);
+    button(content, "Cadangan otomatis Android", () -> new AlertDialog.Builder(this)
+      .setTitle("Cadangan otomatis Android")
+      .setMessage("Shortcut dan clipboard yang disematkan dapat dicadangkan oleh Android jika cadangan Google dan enkripsi perangkat aktif. Jadwal dan pemulihan ditentukan Android. Ekspor JSON tetap disarankan sebelum uninstall.")
+      .setPositiveButton("Pengaturan", (d,w) -> {
+        try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); }
+        catch (Exception unavailable) { message("Buka pengaturan cadangan Android"); }
+      }).setNegativeButton("Tutup", null).show());
     button(content, "Pengaturan lanjutan", () -> advanced.setVisibility(advanced.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
     content.addView(advanced);
     button(advanced, "Impor shortcut dari TSV", () -> new AlertDialog.Builder(this)
@@ -84,7 +91,9 @@ public final class ProDataActivity extends Activity
       code.setText(original);
       expansion.setText(ProData.shortcuts(this).getString(original, ""));
     }
-    form.addView(code); form.addView(expansion);
+    TextView codeLabel = new TextView(this); codeLabel.setText("Kode singkatan");
+    TextView textLabel = new TextView(this); textLabel.setText("Teks lengkap");
+    form.addView(codeLabel); form.addView(code); form.addView(textLabel); form.addView(expansion);
     AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle("Text Shortcut").setView(form)
       .setNegativeButton("Batal", null).setPositiveButton("Simpan", null);
     if (original != null) builder.setNeutralButton("Hapus", (d,w) -> ProData.shortcuts(this).edit().remove(original).apply());
