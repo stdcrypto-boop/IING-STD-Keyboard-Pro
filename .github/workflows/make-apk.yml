@@ -23,12 +23,12 @@ jobs:
       - run: gradle --no-daemon testDebugUnitTest assembleDebug
       - run: python3 scripts/test-iing-layouts.py
       - run: |
-          cp build/outputs/apk/debug/*.apk IING-STD-Keyboard-Pro-1.1.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify IING-STD-Keyboard-Pro-1.1.apk
-          sha256sum IING-STD-Keyboard-Pro-1.1.apk > SHA256SUMS.txt
+          cp build/outputs/apk/debug/*.apk IING-STD-Keyboard-Pro-1.3.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify IING-STD-Keyboard-Pro-1.3.apk
+          sha256sum IING-STD-Keyboard-Pro-1.3.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: IING-STD-Keyboard-Pro
           path: |
-            IING-STD-Keyboard-Pro-1.1.apk
+            IING-STD-Keyboard-Pro-1.3.apk
             SHA256SUMS.txt

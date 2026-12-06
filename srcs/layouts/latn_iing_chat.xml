@@ -13,11 +13,11 @@
     <key c="0" width="1" />
   </row>
   <row height="0.76">
-    <key c="esc" width="1" nw="loc home" role="action" />
-    <key c="tab" width="1" nw="loc end" role="action" />
-    <key c="ctrl" width="1" nw="loc meta" ne="loc switch_greekmath" role="action" />
-    <key c="alt" width="1" role="action" />
-    <key c="fn" width="1" nw="loc compose" role="action" />
+    <key c="½" width="1" nw="⅓" ne="⅔" />
+    <key c="¼" width="1" nw="⅛" ne="⅜" />
+    <key c="¾" width="1" nw="⅝" ne="⅞" />
+    <key c="²" width="1" nw="¹" ne="⁴" />
+    <key c="³" width="1" nw="°" ne="⁵" />
     <key c="left" width="1" />
     <key c="up" width="1" nw="loc page_up" />
     <key c="down" width="1" sw="loc page_down" />

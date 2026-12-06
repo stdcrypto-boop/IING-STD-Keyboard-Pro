@@ -6,10 +6,12 @@ for mode in ('chat', 'termux'):
     rows = [[key.get('c') for key in row] for row in root]
     labels = [label for row in rows for label in row]
     for label in list('abcdefghijklmnopqrstuvwxyz0123456789,.') + [
-        'ctrl', 'alt', 'esc', 'tab', 'fn', 'left', 'right', 'up', 'down',
+        'left', 'right', 'up', 'down',
         'config', 'space', 'enter', 'switch_clipboard', 'switch_numeric'
     ]:
         assert labels.count(label) == 1, (mode, label)
+    expected = ['esc', 'tab', 'ctrl', 'alt', 'fn'] if mode == 'termux' else ['½', '¼', '¾', '²', '³']
+    assert rows[0 if mode == 'termux' else 1][:5] == expected
     assert root.get('embedded_number_row') == 'true'
     assert rows[0][0] == ('esc' if mode == 'termux' else '1')
 wordlist = pathlib.Path('assets/iing_id_words.tsv').read_text().splitlines()
