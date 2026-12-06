@@ -16,6 +16,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - uses: android-actions/setup-android@v3
       - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0' 'ndk;27.3.13750724'
       - run: gradle --no-daemon testDebugUnitTest assembleDebug
       - run: python3 scripts/test-iing-layouts.py
