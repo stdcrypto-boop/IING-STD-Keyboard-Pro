@@ -32,10 +32,7 @@ public final class ProDataActivity extends Activity
     button(content, "Tambah shortcut", () -> edit(null));
     button(content, "Kelola shortcut", this::list);
     button(content, "Simpan teks yang disalin", this::importClip);
-    button(content, "Migrasi dari SwiftKey", () -> new AlertDialog.Builder(this)
-      .setTitle("Migrasi dari SwiftKey")
-      .setMessage("Android melindungi database SwiftKey. Impor otomatis belum tersedia. Data asli tetap aman. Jika memiliki file TSV berisi kode dan teks, pilih Impor file. Untuk teks tunggal, salin dari SwiftKey lalu gunakan Simpan teks yang disalin.")
-      .setNegativeButton("Tutup", null).setPositiveButton("Impor file", (d,w) -> document(TSV)).show());
+    button(content, "Pecahan & simbol", this::symbols);
     LinearLayout advanced = new LinearLayout(this);
     advanced.setOrientation(LinearLayout.VERTICAL);
     advanced.setVisibility(View.GONE);
@@ -70,9 +67,9 @@ public final class ProDataActivity extends Activity
   private void list()
   {
     String[] codes = new TreeMap<>(ProData.shortcuts(this).getAll()).keySet().toArray(new String[0]);
-    if (codes.length == 0) { message("Belum ada shortcut"); return; }
+    if (codes.length == 0) { edit(null); return; }
     new AlertDialog.Builder(this).setTitle("Pilih shortcut").setItems(codes, (dialog, index) -> edit(codes[index]))
-      .setPositiveButton("Tutup", null).show();
+      .setPositiveButton("+ Tambah", (d,w) -> edit(null)).setNegativeButton("Tutup", null).show();
   }
 
   private void edit(String original)
@@ -107,6 +104,17 @@ public final class ProDataActivity extends Activity
       dialog.dismiss();
     }));
     dialog.show();
+  }
+
+  private void symbols()
+  {
+    String[] values = "½ ¼ ¾ ⅓ ⅔ ⅛ ⅜ ⅝ ⅞ ⅕ ⁰ ¹ ² ³ ⁴ ⁵ ⁶ ⁷ ⁸ ⁹ ₀ ₁ ₂ ₃ ₄ ₅ ₆ ₇ ₈ ₉ ᵃ ᵇ ᶜ ᵈ ᵉ ᶠ ᵍ ʰ ⁱ ʲ ᵏ ° ℃ ℉ ± × ÷ √ ∞ Rp".split(" ");
+    new AlertDialog.Builder(this).setTitle("Pecahan & simbol — salin")
+      .setItems(values, (d,i) -> {
+        ClipboardManager manager = (ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+        manager.setPrimaryClip(ClipData.newPlainText("Simbol", values[i]));
+        message("Simbol disalin");
+      }).setNegativeButton("Tutup", null).show();
   }
 
   private void importClip()
