@@ -460,7 +460,21 @@ public class Keyboard2View extends View
       return;
     float textSize = scaleTextSize(kv, true);
     Paint p = tc.label_paint(kv.hasFlagsAny(KeyValue.FLAG_KEY_FONT), labelColor(kv, isKeyDown, false), textSize);
+    boolean oldBold = p.isFakeBoldText();
+    Paint.Style oldStyle = p.getStyle();
+    float oldStroke = p.getStrokeWidth();
+    if (!kv.hasFlagsAny(KeyValue.FLAG_KEY_FONT)) {
+      String weight = Config.globalPrefs().getString("iing_font_weight", "normal");
+      if ("bold".equals(weight) || "heavy".equals(weight)) p.setFakeBoldText(true);
+      if ("heavy".equals(weight)) {
+        p.setStyle(Paint.Style.FILL_AND_STROKE);
+        p.setStrokeWidth(textSize * 0.025f);
+      }
+    }
     canvas.drawText(kv.getString(), x, (keyH - p.ascent() - p.descent()) / 2f + y, p);
+    p.setFakeBoldText(oldBold);
+    p.setStyle(oldStyle);
+    p.setStrokeWidth(oldStroke);
   }
 
   private void drawSubLabel(Canvas canvas, KeyValue kv, float x, float y,
