@@ -30,6 +30,29 @@ public class SettingsActivity extends PreferenceActivity
     android.widget.ListView list = getListView();
     list.setPadding(margin, list.getPaddingTop(), margin, list.getPaddingBottom());
     list.setClipToPadding(true);
+    android.preference.Preference preview = new android.preference.Preference(this);
+    preview.setTitle("Pratinjau langsung keyboard");
+    preview.setSummary("Uji tema, tinggi, ukuran dan ketebalan dengan keyboard asli.");
+    preview.setOrder(Integer.MIN_VALUE);
+    getPreferenceScreen().addPreference(preview);
+    preview.setOnPreferenceClickListener(p -> {
+      android.widget.EditText sample = new android.widget.EditText(this);
+      sample.setHint("Coba ketik di sini...");
+      sample.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
+      android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+        .setTitle("Pratinjau keyboard asli")
+        .setView(sample).setPositiveButton("Selesai", null).create();
+      dialog.setOnShowListener(d -> {
+        sample.requestFocus();
+        if (dialog.getWindow() != null) {
+          dialog.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+          dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE | android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
+        sample.post(() -> ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(sample, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT));
+      });
+      dialog.show();
+      return true;
+    });
     findPreference("iing_data").setOnPreferenceClickListener(preference -> {
       startActivity(new android.content.Intent(this, ProDataActivity.class));
       return true;
