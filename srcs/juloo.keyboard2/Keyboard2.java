@@ -577,6 +577,8 @@ public class Keyboard2 extends InputMethodService
       return _handler;
     }
 
+    public boolean iing_terminal() { return _terminal; }
+
     public String iing_shortcut(String word)
     {
       return ProData.shortcut(Keyboard2.this, word);
