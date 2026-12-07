@@ -164,6 +164,14 @@ public final class KeyEventHandler
   public void currently_typed_word(String word)
   {
     _suggestions.currently_typed_word(word);
+    if (_config.editor_config.should_show_candidates_view && !_typedword.is_selection_not_empty() && _typedword.cursor_relative() == 0) {
+      String expansion = _recv.iing_shortcut(word);
+      if (expansion != null && !expansion.equals(word)) {
+        _suggestions.suggestions[0] = expansion;
+        _suggestions.count = Math.max(1, _suggestions.count);
+        _recv.set_suggestions(_suggestions);
+      }
+    }
   }
 
   public void dictionary_changed()
@@ -568,13 +576,8 @@ public final class KeyEventHandler
   void handle_space_bar()
   {
     if (terminalShortcutMode) {
-      String code = terminalCode.toString();
       terminalCode.setLength(0);
-      String expansion = code.isEmpty() || _meta_state != 0 ? null : _recv.iing_shortcut(code);
-      if (expansion != null && !expansion.matches("(?s).*[\\x00-\\x1f\\x7f-\\x9f].*")) {
-        for (int i = 0; i < code.length(); i++) send_key_down_up(KeyEvent.KEYCODE_DEL);
-        send_text(expansion + " ");
-      } else send_text(" ");
+      send_text(" ");
       return;
     }
     if (_config.editor_config.should_show_candidates_view
@@ -584,8 +587,8 @@ public final class KeyEventHandler
     {
       // Don't replace the typed word if unecessary to avoid flickering
       String typed = _typedword.get();
-      String w = _recv.iing_shortcut(typed);
-      if (w == null && _config.space_bar_auto_complete)
+      String w = null;
+      if (_recv.iing_shortcut(typed) == null && _config.space_bar_auto_complete)
       {
         if (_config.current_dictionary != null && _suggestions.count > 0)
           w = _suggestions.suggestions[0];
