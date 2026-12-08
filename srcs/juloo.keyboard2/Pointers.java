@@ -278,7 +278,12 @@ public final class Pointers implements Handler.Callback
     float dy = y - ptr.downY;
 
     float dist = Math.abs(dx) + Math.abs(dy);
-    if (dist < _config.swipe_dist_px)
+    // A small diagonal drift during fast typing must not start a gesture.
+    // Keep the configured threshold for ongoing gestures and deliberate swipes.
+    float threshold = _config.swipe_dist_px;
+    if (ptr.gesture == null)
+      threshold *= 1.20f;
+    if (dist < threshold)
     {
       // Pointer is still on the center.
       if (ptr.gesture == null || !ptr.gesture.is_in_progress())
