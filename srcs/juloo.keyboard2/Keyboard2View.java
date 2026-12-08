@@ -243,19 +243,29 @@ public class Keyboard2View extends View
   {
     KeyboardData.Row row = getRowAtPosition(ty);
     float x = _marginLeft;
-    if (row == null || tx < x)
+    if (row == null)
       return null;
+    // Preserve exact hits; recover only small gaps and outer-edge misses.
+    // Never steal a touch from another key.
+    float tolerance = Math.min(_keyWidth * 0.12f,
+        6f * getResources().getDisplayMetrics().density);
+    KeyboardData.Key nearest = null;
+    float best = tolerance;
     for (KeyboardData.Key key : row.keys)
     {
       float xLeft = x + key.shift * _keyWidth;
       float xRight = xLeft + key.width * _keyWidth;
-      if (tx < xLeft)
-        return null;
-      if (tx < xRight)
+      if (tx >= xLeft && tx < xRight)
         return key;
+      float distance = Math.max(xLeft - tx, tx - xRight);
+      if (distance <= best)
+      {
+        best = distance;
+        nearest = key;
+      }
       x = xRight;
     }
-    return null;
+    return nearest;
   }
 
   private void vibrate()
