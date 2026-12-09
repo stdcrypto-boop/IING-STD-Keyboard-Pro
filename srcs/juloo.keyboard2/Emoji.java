@@ -62,6 +62,35 @@ public class Emoji
       }
     }
     catch (IOException e) { Logs.exn("Emoji.init() failed", e); }
+    addSupplementalEmojis();
+  }
+
+  private static void addSupplementalEmojis()
+  {
+    if (_groups.isEmpty()) return;
+    // Copy the existing groups before adding entries: they are subList views.
+    for (int i = 0; i < _groups.size(); i++)
+      _groups.set(i, new ArrayList<>(_groups.get(i)));
+    List<Emoji> group = _groups.get(0);
+    String additions = "🫠 🫢 🫣 🫡 🫥 🫨 🙂‍↔️ 🙂‍↕️ 🥹 🫩 🥲 🫶 🫰 🫵 🫱 🫲 🫳 🫴 🫷 🫸 🩷 🩵 🩶 ❤️‍🔥 ❤️‍🩹 🫂 🥷 🫃 🫄 🧑‍🦰 🧑‍🦱 🧑‍🦳 🧑‍🦲 🐦‍🔥 🐦‍⬛ 🪿 🫏 🫎 🪼 🪸 🪻 🪷 🪴 🪾 🫚 🫛 🍋‍🟩 🫐 🫒 🥭 🥥 🫑 🫓 🫔 🫕 🧋 🫖 🫗 🥡 🪭 🪮 🪇 🪈 🛜 🪫 🛞 🛝 🪩 🪬 🪪 🩻 🩼 🧌 🫆 🇮🇩 🇵🇸 🇲🇾 🇸🇬";
+    for (String value : additions.split(" "))
+    {
+      if (_stringMap.containsKey(value)) continue;
+      Emoji emoji = new Emoji(value);
+      _all.add(emoji);
+      _stringMap.put(value, emoji);
+      group.add(emoji);
+    }
+    for (String hand : "👍 👎 👋 ✋ 🤚 👌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🙏 💪 🫶 🫰 🫵 🫱 🫲 🫳 🫴 🫷 🫸".split(" "))
+      for (int tone = 0x1F3FB; tone <= 0x1F3FF; tone++)
+      {
+        String value = hand.replace("\uFE0F", "") + new String(Character.toChars(tone));
+        if (_stringMap.containsKey(value)) continue;
+        Emoji emoji = new Emoji(value);
+        _all.add(emoji);
+        _stringMap.put(value, emoji);
+        group.add(emoji);
+      }
   }
 
   public static int getNumGroups()
