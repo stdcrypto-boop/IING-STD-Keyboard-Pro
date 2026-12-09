@@ -12,7 +12,7 @@
     <key c="9" width="1" />
     <key c="0" width="1" />
   </row>
-  <row height="1.24">
+  <row height="1.0">
     <key c="q" se="loc esc" />
     <key c="w" nw="~" sw="\@" />
     <key c="e" nw="!" sw="\#" se="loc €" />
@@ -24,7 +24,7 @@
     <key c="o" sw="(" se=")" />
     <key c="p" />
   </row>
-  <row height="1.24">
+  <row height="1.0">
     <key shift="0.05" width="1.1" c="a" nw="loc tab" ne="`" />
     <key width="1.1" c="s" ne="loc §" sw="loc ß" />
     <key width="1.1" c="d" />
@@ -35,16 +35,16 @@
     <key width="1.1" c="k" sw="[" se="]" />
     <key width="1.1" c="l" ne="|" sw="\\" />
   </row>
-  <row height="1.24">
-    <key width="1.5" role="action" c="shift" ne="loc capslock" />
-    <key c="z" />
-    <key c="x" ne="loc †" />
-    <key c="c" ne="&lt;" />
-    <key c="v" ne="&gt;" />
-    <key c="b" ne="\?" sw="/" />
-    <key c="n" ne=":" sw=";" />
-    <key c="m" ne="&quot;" sw="'" />
-    <key width="1.5" role="action" c="backspace" ne="delete" />
+  <row height="1.0">
+    <key width="1.15" role="action" c="shift" ne="loc capslock" />
+    <key width="1.1" c="z" />
+    <key width="1.1" c="x" ne="loc †" />
+    <key width="1.1" c="c" ne="&lt;" />
+    <key width="1.1" c="v" ne="&gt;" />
+    <key width="1.1" c="b" ne="\?" sw="/" />
+    <key width="1.1" c="n" ne=":" sw=";" />
+    <key width="1.1" c="m" ne="&quot;" sw="'" />
+    <key width="1.15" role="action" c="backspace" ne="delete" />
   </row>
   <row height="0.95">
     <key c="switch_numeric" ne="config" width="1.1" role="action" />
