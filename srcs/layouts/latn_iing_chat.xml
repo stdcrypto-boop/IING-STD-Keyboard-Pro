@@ -12,19 +12,7 @@
     <key c="9" width="1" />
     <key c="0" width="1" />
   </row>
-  <row height="0.76">
-    <key c="½" width="1" nw="⅓" ne="⅔" />
-    <key c="¼" width="1" nw="⅛" ne="⅜" />
-    <key c="¾" width="1" nw="⅝" ne="⅞" />
-    <key c="²" width="1" nw="¹" ne="⁴" />
-    <key c="³" width="1" nw="°" ne="⁵" />
-    <key c="left" width="1" />
-    <key c="up" width="1" nw="loc page_up" />
-    <key c="down" width="1" sw="loc page_down" />
-    <key c="right" width="1" />
-    <key c="config" width="1" ne="loc voice_typing" se="loc change_method" role="action" />
-  </row>
-  <row>
+  <row height="1.24">
     <key c="q" se="loc esc" />
     <key c="w" nw="~" sw="\@" />
     <key c="e" nw="!" sw="\#" se="loc €" />
@@ -36,18 +24,18 @@
     <key c="o" sw="(" se=")" />
     <key c="p" />
   </row>
-  <row>
-    <key shift="0.5" c="a" nw="loc tab" ne="`" />
-    <key c="s" ne="loc §" sw="loc ß" />
-    <key c="d" />
-    <key c="f" />
-    <key c="g" ne="-" sw="_" />
-    <key c="h" ne="=" sw="+" />
-    <key c="j" se="}" sw="{" />
-    <key c="k" sw="[" se="]" />
-    <key c="l" ne="|" sw="\\" />
+  <row height="1.24">
+    <key shift="0.05" width="1.1" c="a" nw="loc tab" ne="`" />
+    <key width="1.1" c="s" ne="loc §" sw="loc ß" />
+    <key width="1.1" c="d" />
+    <key width="1.1" c="f" />
+    <key width="1.1" c="g" ne="-" sw="_" />
+    <key width="1.1" c="h" ne="=" sw="+" />
+    <key width="1.1" c="j" se="}" sw="{" />
+    <key width="1.1" c="k" sw="[" se="]" />
+    <key width="1.1" c="l" ne="|" sw="\\" />
   </row>
-  <row>
+  <row height="1.24">
     <key width="1.5" role="action" c="shift" ne="loc capslock" />
     <key c="z" />
     <key c="x" ne="loc †" />
@@ -59,7 +47,7 @@
     <key width="1.5" role="action" c="backspace" ne="delete" />
   </row>
   <row height="0.95">
-    <key c="switch_numeric" width="1.1" role="action" />
+    <key c="switch_numeric" ne="config" width="1.1" role="action" />
     <key c="switch_clipboard" width="1.0" nw="switch_emoji" role="action" />
     <key c="," width="1" />
     <key c="space" width="4.7" w="cursor_left" e="cursor_right" s="switch_forward" n="switch_backward" role="space_bar" />
