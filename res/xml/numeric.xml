@@ -33,4 +33,16 @@
     <key width="0.75" role="action" key0="space" key1="&quot;" key2="'" key3="loc compose" key4="_"/>
     <key width="1.5" role="action" key0="enter" key1="±" key2="action" key3="="/>
   </row>
+  <row height="0.85">
+    <key width="0.6" key0="½" key1="⅓" key2="⅔"/>
+    <key width="0.6" key0="¼" key1="⅛" key2="⅜"/>
+    <key width="0.6" key0="¾" key1="⅝" key2="⅞"/>
+    <key width="0.6" key0="²" key1="¹" key2="⁴"/>
+    <key width="0.6" key0="³" key1="°" key2="⁵"/>
+    <key width="0.6" key0="left"/>
+    <key width="0.6" key0="up" key1="page_up"/>
+    <key width="0.6" key0="down" key3="page_down"/>
+    <key width="0.6" key0="right"/>
+    <key width="0.6" key0="config" key2="loc voice_typing" key4="loc change_method" role="action"/>
+  </row>
 </keyboard>
