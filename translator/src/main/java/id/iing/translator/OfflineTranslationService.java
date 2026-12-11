@@ -18,14 +18,13 @@ import com.google.mlkit.nl.translate.Translation;
 import com.google.mlkit.nl.translate.Translator;
 import com.google.mlkit.nl.translate.TranslatorOptions;
 
-import java.util.HashSet;
-import java.util.Set;
-
 public final class OfflineTranslationService extends Service
 {
   private static final int DOWNLOAD = 1;
   private static final int TRANSLATE = 2;
-  private final Set<Translator> clients = new HashSet<>();
+  private Translator client;
+  private String pair;
+  private boolean busy;
   private final Messenger endpoint = new Messenger(new Handler(Looper.getMainLooper(),
       this::handleRequest));
 
@@ -45,7 +44,7 @@ public final class OfflineTranslationService extends Service
     String from = data.getString("from", "");
     String to = data.getString("to", "");
     String text = data.getString("text");
-    if (clients.size() >= 2 || from.equals(to) ||
+    if (busy || from.equals(to) ||
         !TranslateLanguage.getAllLanguages().contains(from) ||
         !TranslateLanguage.getAllLanguages().contains(to) ||
         (request.what != DOWNLOAD && request.what != TRANSLATE) ||
@@ -55,16 +54,24 @@ public final class OfflineTranslationService extends Service
       return true;
     }
 
-    Translator client = Translation.getClient(new TranslatorOptions.Builder()
-        .setSourceLanguage(from).setTargetLanguage(to).build());
-    clients.add(client);
+    String requestedPair = from + ":" + to;
+    if (!requestedPair.equals(pair))
+    {
+      if (client != null)
+        client.close();
+      client = Translation.getClient(new TranslatorOptions.Builder()
+          .setSourceLanguage(from).setTargetLanguage(to).build());
+      pair = requestedPair;
+    }
+    busy = true;
+    Translator requestClient = client;
     Task<?> task = request.what == DOWNLOAD
-        ? client.downloadModelIfNeeded(new DownloadConditions.Builder().requireWifi().build())
+        ? client.downloadModelIfNeeded(new DownloadConditions.Builder().build())
         : client.translate(text);
     task.addOnCompleteListener(completed -> {
-      if (!clients.remove(client))
+      if (client != requestClient)
         return;
-      client.close();
+      busy = false;
       Object result = completed.isSuccessful() ? completed.getResult() : null;
       send(reply, completed.isSuccessful(), result instanceof String ? (String)result : null);
     });
@@ -88,9 +95,9 @@ public final class OfflineTranslationService extends Service
   @Override
   public void onDestroy()
   {
-    for (Translator client : clients)
+    if (client != null)
       client.close();
-    clients.clear();
+    client = null;
     super.onDestroy();
   }
 }

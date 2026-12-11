@@ -1,10 +1,10 @@
 package juloo.keyboard2;
 
-import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -13,44 +13,95 @@ import android.os.Message;
 import android.os.Messenger;
 import android.os.RemoteException;
 import android.os.UserManager;
+import android.text.Editable;
+import android.text.InputFilter;
 import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputConnectionWrapper;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
-import android.widget.Button;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
+import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
 
 final class TranslatePanel
 {
   private static final int MAX_TEXT = 2000;
+  private static final int DEBOUNCE_MS = 350;
+  private static final int DOWNLOAD = 1;
+  private static final int TRANSLATE = 2;
   private static final String[] LANGUAGES = {
     "id", "en", "ar", "zh", "ja", "ko", "th", "vi", "fr", "de", "es"
   };
   private static final String[] LABELS = {
-    "Indonesia", "Inggris", "Arab", "Mandarin", "Jepang", "Korea",
-    "Thai", "Vietnam", "Prancis", "Jerman", "Spanyol"
+    "Indonesia", "Inggris", "Arab", "Mandarin", "Jepang", "Korea", "Thai",
+    "Vietnam", "Prancis", "Jerman", "Spanyol"
   };
 
   private final Keyboard2 ime;
-  private final View toolbar;
-  private AlertDialog dialog;
+  private final TextView toolbar;
+  private final View panel;
+  private final EditText sourceText;
+  private final Spinner from;
+  private final Spinner to;
+  private final TextView status;
+  private final View retry;
+  private final SharedPreferences prefs;
+  private final Handler handler = new Handler(Looper.getMainLooper());
+  private final Runnable translate = this::translateLatest;
+  private final Runnable timeout = () -> failed(R.string.iing_translate_timeout);
   private ServiceConnection service;
-  private InputConnection connection;
-  private String selected;
-  private String result;
-  private int source = 0;
-  private int target = 1;
+  private Messenger remote;
+  private InputConnection editor;
+  private InputConnection sourceConnection;
+  private String preparedPair;
+  private boolean busy;
+  private boolean retryNeeded;
+  private int revision;
+  private int selectionStart = -1;
+  private int selectionEnd = -1;
+  private TranslatedDraft draft;
 
-  TranslatePanel(Keyboard2 ime, View toolbar)
+  TranslatePanel(Keyboard2 ime, View root)
   {
     this.ime = ime;
-    this.toolbar = toolbar;
+    prefs = ime.getSharedPreferences("translate_languages", Context.MODE_PRIVATE);
+    toolbar = root.findViewById(R.id.translate_toolbar);
+    panel = root.findViewById(R.id.live_translate_panel);
+    sourceText = root.findViewById(R.id.translate_source_text);
+    from = root.findViewById(R.id.translate_from);
+    to = root.findViewById(R.id.translate_to);
+    status = root.findViewById(R.id.translate_status);
+    retry = root.findViewById(R.id.translate_retry);
     toolbar.setOnClickListener(view -> open());
+    root.findViewById(R.id.translate_close).setOnClickListener(view -> close());
+    retry.setOnClickListener(view -> {
+      retryNeeded = false;
+      schedule(0);
+    });
+    configurePicker(from, "source", 0);
+    configurePicker(to, "target", 1);
+    sourceText.setShowSoftInputOnFocus(false);
+    sourceText.setFocusable(false);
+    sourceText.setFilters(new InputFilter[] {new InputFilter.LengthFilter(MAX_TEXT)});
+    sourceText.addTextChangedListener(new TextWatcher()
+    {
+      public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+      public void onTextChanged(CharSequence s, int start, int before, int count)
+      {
+        if (!active())
+          return;
+        revision++;
+        if (s.length() == 0)
+          render("");
+        schedule(DEBOUNCE_MS);
+      }
+      public void afterTextChanged(Editable text) {}
+    });
   }
 
   static boolean allowed(String packageName, int inputType, int imeOptions)
@@ -73,261 +124,269 @@ final class TranslatePanel
         allowed(info.packageName, info.inputType, info.imeOptions);
   }
 
-  void refresh(EditorInfo info)
+  void refresh(EditorInfo info, boolean resetSelection)
   {
     close();
+    if (resetSelection)
+    {
+      selectionStart = info == null ? -1 : info.initialSelStart;
+      selectionEnd = info == null ? -1 : info.initialSelEnd;
+    }
+    toolbar.setText(R.string.iing_translate);
     toolbar.setVisibility(allowed(info) ? View.VISIBLE : View.GONE);
   }
 
-  void close()
+  boolean active() { return editor != null; }
+
+  InputConnection keyboardConnection(InputConnection current)
   {
-    AlertDialog previous = dialog;
-    dialog = null;
-    connection = null;
-    selected = null;
-    result = null;
-    unbind();
-    if (previous != null)
-      previous.dismiss();
+    return active() ? sourceConnection : current;
   }
 
-  private void unbind()
+  void selectionChanged(int start, int end)
   {
-    if (service != null)
-    {
-      ime.unbindService(service);
-      service = null;
-    }
+    selectionStart = start;
+    selectionEnd = end;
+    if (!active() && start >= 0 && start == end)
+      toolbar.setText(R.string.iing_translate);
+    if (active() && (start != end || end != draft.end()))
+      close();
   }
 
   private void open()
   {
-    close();
-    if (!allowed(ime.getCurrentInputEditorInfo()))
+    if (active() || !allowed(ime.getCurrentInputEditorInfo()))
       return;
-
-    connection = ime.getCurrentInputConnection();
-    CharSequence text = connection == null ? null : connection.getSelectedText(0);
-    if (text != null && text.length() <= MAX_TEXT)
-      selected = text.toString();
-
-    AlertDialog.Builder builder = new AlertDialog.Builder(toolbar.getContext())
-        .setTitle(R.string.iing_translate)
-        .setNegativeButton(android.R.string.cancel, null);
-    if (selected == null || selected.trim().isEmpty())
+    InputConnection current = ime.getCurrentInputConnection();
+    if (current == null || selectionStart < 0 || selectionStart != selectionEnd)
     {
-      builder.setMessage(text != null && text.length() > MAX_TEXT
-          ? R.string.iing_translate_too_long : R.string.iing_translate_select);
-      show(builder.create());
+      toolbar.setText(R.string.iing_translate_cursor);
       return;
     }
 
-    Context context = builder.getContext();
-    LinearLayout content = new LinearLayout(context);
-    content.setOrientation(LinearLayout.VERTICAL);
-    int padding = Math.round(20 * context.getResources().getDisplayMetrics().density);
-    content.setPadding(padding, 0, padding, 0);
-    Spinner from = languagePicker(content, R.string.iing_translate_source, source);
-    Spinner to = languagePicker(content, R.string.iing_translate_target, target);
-    Button download = button(content, R.string.iing_translate_download);
-    Button translate = button(content, R.string.iing_translate_action);
-    TextView status = new TextView(context);
-    status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-    status.setText(R.string.iing_translate_offline);
-    content.addView(status);
-    TextView preview = new TextView(context);
-    preview.setTextSize(17);
-    content.addView(preview);
-    ImageView attribution = new ImageView(context);
-    attribution.setImageResource(R.drawable.iing_google_translate_attribution);
-    attribution.setContentDescription(context.getText(R.string.iing_translate_attribution));
-    attribution.setBackgroundColor(0xffffffff);
-    attribution.setAdjustViewBounds(true);
-    attribution.setScaleType(ImageView.ScaleType.FIT_CENTER);
-    attribution.setVisibility(View.GONE);
-    content.addView(attribution, new LinearLayout.LayoutParams(
-        Math.round(176 * context.getResources().getDisplayMetrics().density),
-        LinearLayout.LayoutParams.WRAP_CONTENT));
-    Button insert = button(content, R.string.iing_translate_insert);
-    insert.setEnabled(false);
-    Button terms = button(content, R.string.iing_translate_terms);
-    terms.setOnClickListener(view -> {
-      preview.setText(R.string.iing_translate_disclaimer);
-      attribution.setVisibility(View.GONE);
-      insert.setEnabled(false);
-      result = null;
-    });
-    ScrollView scroll = new ScrollView(context);
-    scroll.addView(content);
-    AlertDialog session = builder.setView(scroll).create();
-    download.setOnClickListener(view ->
-        run(session, from, to, true, download, translate, insert, terms, status, preview, attribution));
-    translate.setOnClickListener(view ->
-        run(session, from, to, false, download, translate, insert, terms, status, preview, attribution));
-    insert.setOnClickListener(view -> {
-      if (dialog != session || result == null)
-        return;
-      if (sameSelection() && connection.commitText(result, 1))
-        close();
-      else
+    InputConnection local = sourceText.onCreateInputConnection(new EditorInfo());
+    if (local == null)
+      return;
+    sourceConnection = new InputConnectionWrapper(local, false)
+    {
+      @Override
+      public boolean sendKeyEvent(KeyEvent event)
       {
-        status.setText(R.string.iing_translate_changed);
-        insert.setEnabled(false);
+        if (event.getAction() == KeyEvent.ACTION_DOWN)
+          return sourceText.onKeyDown(event.getKeyCode(), event);
+        return sourceText.onKeyUp(event.getKeyCode(), event);
+      }
+    };
+    sourceText.setSelection(0);
+    if (!current.finishComposingText())
+      return;
+    draft = new TranslatedDraft(selectionEnd);
+    editor = current;
+    toolbar.setVisibility(View.GONE);
+    panel.setVisibility(View.VISIBLE);
+    ime.onTranslateModeChanged();
+    schedule(0);
+  }
+
+  void close()
+  {
+    if (!active())
+      return;
+    InputConnection previous = editor;
+    editor = null;
+    sourceConnection = null;
+    if (previous == ime.getCurrentInputConnection() && draft.hasText())
+      previous.finishComposingText();
+    draft = null;
+    handler.removeCallbacks(translate);
+    disconnect();
+    retryNeeded = false;
+    preparedPair = null;
+    sourceText.setText("");
+    retry.setVisibility(View.GONE);
+    panel.setVisibility(View.GONE);
+    toolbar.setVisibility(allowed(ime.getCurrentInputEditorInfo()) ? View.VISIBLE : View.GONE);
+    ime.onTranslateModeChanged();
+  }
+
+  private void configurePicker(Spinner spinner, String key, int fallback)
+  {
+    ArrayAdapter<String> adapter = new ArrayAdapter<>(spinner.getContext(),
+        android.R.layout.simple_spinner_item, LABELS);
+    adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+    spinner.setAdapter(adapter);
+    int index = java.util.Arrays.asList(LANGUAGES).indexOf(prefs.getString(key, ""));
+    spinner.setSelection(index < 0 ? fallback : index);
+    spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener()
+    {
+      public void onNothingSelected(AdapterView<?> parent) {}
+      public void onItemSelected(AdapterView<?> parent, View view, int position, long id)
+      {
+        prefs.edit().putString(key, LANGUAGES[position]).apply();
+        if (active())
+        {
+          revision++;
+          retryNeeded = false;
+          schedule(DEBOUNCE_MS);
+        }
       }
     });
-    show(session);
   }
 
-  private void show(AlertDialog session)
+  private void schedule(int delay)
   {
-    dialog = session;
-    session.setOnDismissListener(ignored -> {
-      if (dialog == session)
-        close();
-    });
-    Utils.show_dialog_on_ime(session, toolbar.getWindowToken());
+    handler.removeCallbacks(translate);
+    if (active() && !retryNeeded)
+      handler.postDelayed(translate, delay);
   }
 
-  private boolean sameSelection()
+  private void translateLatest()
   {
-    return selected != null && allowed(ime.getCurrentInputEditorInfo()) &&
-        connection == ime.getCurrentInputConnection() &&
-        selected.contentEquals(selectedTextOrEmpty());
-  }
-
-  private CharSequence selectedTextOrEmpty()
-  {
-    CharSequence current = connection.getSelectedText(0);
-    return current == null ? "" : current;
-  }
-
-  private void run(AlertDialog session, Spinner from, Spinner to, boolean downloadModels,
-      Button download, Button translate, Button insert, Button terms,
-      TextView status, TextView preview, ImageView attribution)
-  {
-    if (dialog != session || !sameSelection())
-    {
-      close();
+    if (!active() || retryNeeded || busy)
       return;
-    }
-
-    result = null;
-    insert.setEnabled(false);
-    preview.setText("");
-    attribution.setVisibility(View.GONE);
-    source = from.getSelectedItemPosition();
-    target = to.getSelectedItemPosition();
+    int source = from.getSelectedItemPosition();
+    int target = to.getSelectedItemPosition();
+    if (source < 0 || target < 0)
+      return;
+    retry.setVisibility(View.GONE);
     if (source == target)
     {
       status.setText(R.string.iing_translate_different);
       return;
     }
+    if (remote == null)
+    {
+      if (service == null)
+        bind();
+      return;
+    }
+    String pair = LANGUAGES[source] + ":" + LANGUAGES[target];
+    boolean download = !pair.equals(preparedPair);
+    String textToTranslate = sourceText.getText().toString();
+    if (!download && textToTranslate.isEmpty())
+    {
+      status.setText(R.string.iing_translate_ready);
+      return;
+    }
 
-    download.setEnabled(false);
-    translate.setEnabled(false);
-    from.setEnabled(false);
-    to.setEnabled(false);
-    terms.setEnabled(false);
-    Runnable done = () -> {
-      unbind();
-      download.setEnabled(true);
-      translate.setEnabled(true);
-      from.setEnabled(true);
-      to.setEnabled(true);
-      terms.setEnabled(true);
-    };
-    status.setText(downloadModels ? R.string.iing_translate_downloading
-        : R.string.iing_translate_running);
+    int sentRevision = revision;
+    ServiceConnection requestBinding = service;
+    Message request = Message.obtain();
+    request.what = download ? DOWNLOAD : TRANSLATE;
+    Bundle data = new Bundle();
+    data.putString("from", LANGUAGES[source]);
+    data.putString("to", LANGUAGES[target]);
+    if (!download)
+      data.putString("text", textToTranslate);
+    request.setData(data);
+    request.replyTo = new Messenger(new Handler(Looper.getMainLooper(), response -> {
+      if (!active() || requestBinding != service)
+        return true;
+      handler.removeCallbacks(timeout);
+      busy = false;
+      if (sentRevision != revision && !download)
+      {
+        schedule(DEBOUNCE_MS);
+        return true;
+      }
+      if (response.what != 1)
+      {
+        if (download && !pair.equals(currentPair()))
+          schedule(0);
+        else
+          failed(download ? R.string.iing_translate_download_failed : R.string.iing_translate_failed);
+        return true;
+      }
+      if (download)
+      {
+        preparedPair = pair;
+        schedule(0);
+      }
+      else
+      {
+        String translated = response.getData().getString("text");
+        if (translated != null && render(translated) && active())
+          status.setText(R.string.iing_translate_ready);
+      }
+      return true;
+    }));
+    busy = true;
+    status.setText(download ? R.string.iing_translate_downloading : R.string.iing_translate_running);
+    handler.postDelayed(timeout, download ? 180_000 : 20_000);
+    try { remote.send(request); }
+    catch (RemoteException unavailable) { failed(R.string.iing_translate_service_missing); }
+  }
+
+  private String currentPair()
+  {
+    return LANGUAGES[from.getSelectedItemPosition()] + ":" + LANGUAGES[to.getSelectedItemPosition()];
+  }
+
+  private void bind()
+  {
     service = new ServiceConnection()
     {
-      @Override
-      public void onServiceConnected(ComponentName name, IBinder binder)
+      @Override public void onServiceConnected(ComponentName name, IBinder binder)
       {
-        if (dialog != session || service != this)
+        if (service != this)
           return;
-        Message request = Message.obtain();
-        request.what = downloadModels ? 1 : 2;
-        Bundle data = new Bundle();
-        data.putString("from", LANGUAGES[source]);
-        data.putString("to", LANGUAGES[target]);
-        if (!downloadModels)
-          data.putString("text", selected);
-        request.setData(data);
-        request.replyTo = new Messenger(new Handler(Looper.getMainLooper(), response -> {
-          if (dialog != session || service != this)
-            return true;
-          done.run();
-          boolean success = response.what == 1;
-          if (downloadModels)
-            status.setText(success ? R.string.iing_translate_downloaded
-                : R.string.iing_translate_download_failed);
-          else if (!success)
-            status.setText(R.string.iing_translate_failed);
-          else
-          {
-            result = response.getData().getString("text");
-            status.setText(R.string.iing_translate_preview);
-            preview.setText(result);
-            attribution.setVisibility(View.VISIBLE);
-            insert.setEnabled(result != null && !result.isEmpty());
-          }
-          return true;
-        }));
-        try { new Messenger(binder).send(request); }
-        catch (RemoteException unavailable) { onServiceDisconnected(name); }
+        handler.removeCallbacks(timeout);
+        remote = new Messenger(binder);
+        schedule(0);
       }
-
-      @Override
-      public void onServiceDisconnected(ComponentName name)
+      @Override public void onServiceDisconnected(ComponentName name)
       {
-        if (dialog == session && service == this)
-        {
-          done.run();
-          status.setText(R.string.iing_translate_service_missing);
-        }
+        if (service == this)
+          failed(R.string.iing_translate_service_missing);
       }
-
-      @Override
-      public void onBindingDied(ComponentName name) { onServiceDisconnected(name); }
-
-      @Override
-      public void onNullBinding(ComponentName name) { onServiceDisconnected(name); }
+      @Override public void onBindingDied(ComponentName name) { onServiceDisconnected(name); }
+      @Override public void onNullBinding(ComponentName name) { onServiceDisconnected(name); }
     };
     Intent intent = new Intent().setClassName("id.iing.translator",
         "id.iing.translator.OfflineTranslationService");
     boolean bound = false;
     try { bound = ime.bindService(intent, service, Context.BIND_AUTO_CREATE); }
-    catch (SecurityException unavailable) { /* Companion must use the same signer. */ }
-    if (!bound)
+    catch (SecurityException unavailable) { /* Companion must have the same signer. */ }
+    if (bound)
+      handler.postDelayed(timeout, 10_000);
+    else
     {
       service = null;
-      done.run();
-      status.setText(R.string.iing_translate_service_missing);
+      failed(R.string.iing_translate_service_missing);
     }
   }
 
-  private static Button button(LinearLayout parent, int label)
+  private void disconnect()
   {
-    Button button = new Button(parent.getContext());
-    button.setText(label);
-    parent.addView(button);
-    return button;
+    handler.removeCallbacks(timeout);
+    if (service != null)
+      ime.unbindService(service);
+    service = null;
+    remote = null;
+    busy = false;
   }
 
-  private static Spinner languagePicker(LinearLayout parent, int label, int position)
+  private void failed(int message)
   {
-    Context context = parent.getContext();
-    TextView description = new TextView(context);
-    description.setText(label);
-    parent.addView(description);
-    Spinner spinner = new Spinner(context);
-    spinner.setContentDescription(context.getText(label));
-    ArrayAdapter<String> adapter = new ArrayAdapter<>(context,
-        android.R.layout.simple_spinner_item, LABELS);
-    adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-    spinner.setAdapter(adapter);
-    spinner.setSelection(position);
-    parent.addView(spinner);
-    return spinner;
+    disconnect();
+    preparedPair = null;
+    retryNeeded = true;
+    status.setText(message);
+    retry.setVisibility(View.VISIBLE);
+  }
+
+  private boolean render(String translated)
+  {
+    if (editor != ime.getCurrentInputConnection() || !allowed(ime.getCurrentInputEditorInfo()))
+    {
+      close();
+      return false;
+    }
+    TranslatedDraft.Result result = draft.replace(editor, translated);
+    if (result == TranslatedDraft.Result.MOVED)
+      close();
+    else if (result == TranslatedDraft.Result.REJECTED)
+      failed(R.string.iing_translate_editor_failed);
+    return result == TranslatedDraft.Result.APPLIED;
   }
 }

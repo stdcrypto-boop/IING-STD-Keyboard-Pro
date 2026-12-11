@@ -14,5 +14,44 @@
     android:paddingEnd="14dp" android:textColor="?attr/colorLabel"
     android:background="?android:attr/selectableItemBackground"
     android:text="@string/iing_translate" android:visibility="gone"/>
+  <LinearLayout android:id="@+id/live_translate_panel" android:layout_width="match_parent"
+    android:layout_height="wrap_content" android:paddingStart="8dp" android:paddingEnd="8dp"
+    android:orientation="vertical" android:visibility="gone">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:gravity="center_vertical" android:orientation="horizontal">
+      <Spinner android:id="@+id/translate_from" android:layout_width="0dp"
+        android:layout_weight="1" android:layout_height="48dp" android:spinnerMode="dropdown"
+        android:contentDescription="@string/iing_translate_source"/>
+      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="→" android:textColor="?attr/colorLabel"/>
+      <Spinner android:id="@+id/translate_to" android:layout_width="0dp"
+        android:layout_weight="1" android:layout_height="48dp" android:spinnerMode="dropdown"
+        android:contentDescription="@string/iing_translate_target"/>
+      <TextView android:id="@+id/translate_close" android:layout_width="48dp"
+        android:layout_height="48dp" android:gravity="center" android:text="×"
+        android:textSize="24sp" android:textColor="?attr/colorLabel"
+        android:background="?android:attr/selectableItemBackground"
+        android:contentDescription="@string/iing_translate_close"/>
+    </LinearLayout>
+    <EditText android:id="@+id/translate_source_text" android:layout_width="match_parent"
+      android:layout_height="wrap_content" android:inputType="textMultiLine"
+      android:saveEnabled="false" android:maxLines="2" android:textSize="16sp"
+      android:importantForAutofill="no" android:hint="@string/iing_translate_type"
+      android:textColor="?attr/colorLabel" android:textColorHint="?attr/colorLabel"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:orientation="horizontal" android:gravity="center_vertical">
+      <TextView android:id="@+id/translate_status" android:layout_width="0dp"
+        android:layout_weight="1" android:layout_height="wrap_content"
+        android:textColor="?attr/colorLabel" android:textSize="12sp"
+        android:accessibilityLiveRegion="polite"/>
+      <Button android:id="@+id/translate_retry" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:text="@string/iing_translate_retry"
+        android:visibility="gone"/>
+    </LinearLayout>
+    <ImageView android:layout_width="176dp" android:layout_height="16dp"
+      android:layout_gravity="end" android:background="#ffffff"
+      android:scaleType="fitCenter" android:src="@drawable/iing_google_translate_attribution"
+      android:contentDescription="@string/iing_translate_attribution"/>
+  </LinearLayout>
   <juloo.keyboard2.Keyboard2View android:id="@+id/keyboard_view" android:layout_width="match_parent" android:layout_height="wrap_content"/>
 </LinearLayout>

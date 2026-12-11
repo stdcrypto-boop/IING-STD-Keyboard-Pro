@@ -11,8 +11,8 @@ android {
     applicationId = "id.iing.translator"
     minSdk = 23
     targetSdk = 36
-    versionCode = 107
-    versionName = "1.7"
+    versionCode = 108
+    versionName = "1.8"
   }
 
   signingConfigs.named("debug") {

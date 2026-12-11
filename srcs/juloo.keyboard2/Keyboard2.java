@@ -186,8 +186,8 @@ public class Keyboard2 extends InputMethodService
       _translatePanel.close();
     _keyboard_container_view = (ViewGroup)inflate_view(R.layout.keyboard);
     _translatePanel = new TranslatePanel(this,
-        _keyboard_container_view.findViewById(R.id.translate_toolbar));
-    _translatePanel.refresh(getCurrentInputEditorInfo());
+        _keyboard_container_view);
+    _translatePanel.refresh(getCurrentInputEditorInfo(), true);
     _keyboard_layout_view = (Keyboard2View)_keyboard_container_view.findViewById(R.id.keyboard_view);
     _candidates_view = (CandidatesView)_keyboard_container_view.findViewById(R.id.candidates_view);
   }
@@ -234,10 +234,17 @@ public class Keyboard2 extends InputMethodService
     refresh_candidates_view();
   }
 
+  void onTranslateModeChanged()
+  {
+    _keyeventhandler.started();
+    refresh_candidates_view();
+  }
+
   private void refresh_candidates_view()
   {
     boolean should_show =
-      _config.suggestions_enabled
+      (_translatePanel == null || !_translatePanel.active())
+      && _config.suggestions_enabled
       && _config.editor_config.should_show_candidates_view
       && !_config.split_layout;
     if (should_show)
@@ -291,7 +298,7 @@ public class Keyboard2 extends InputMethodService
   public void onStartInputView(EditorInfo info, boolean restarting)
   {
     super.onStartInputView(info, restarting);
-    _translatePanel.refresh(info);
+    _translatePanel.refresh(info, true);
     _terminal = ProWords.terminal(info.packageName);
     _config.editor_config.refresh(info, getResources());
     if (_terminal)
@@ -399,8 +406,13 @@ public class Keyboard2 extends InputMethodService
   public void onUpdateSelection(int oldSelStart, int oldSelEnd, int newSelStart, int newSelEnd, int candidatesStart, int candidatesEnd)
   {
     super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
-    if (_translatePanel != null && (oldSelStart != newSelStart || oldSelEnd != newSelEnd))
-      _translatePanel.close();
+    if (_translatePanel != null)
+    {
+      boolean wasTranslating = _translatePanel.active();
+      _translatePanel.selectionChanged(newSelStart, newSelEnd);
+      if (wasTranslating)
+        return;
+    }
     _keyeventhandler.selection_updated(oldSelStart, newSelStart, newSelEnd);
     if ((oldSelStart == oldSelEnd) != (newSelStart == newSelEnd))
       _keyboard_layout_view.set_selection_state(newSelStart != newSelEnd);
@@ -409,7 +421,7 @@ public class Keyboard2 extends InputMethodService
   @Override
   public void onFinishInputView(boolean finishingInput)
   {
-    _translatePanel.refresh(null);
+    _translatePanel.refresh(null, true);
     super.onFinishInputView(finishingInput);
     _keyboard_layout_view.reset();
   }
@@ -520,7 +532,12 @@ public class Keyboard2 extends InputMethodService
         case ACTION:
           InputConnection conn = getCurrentInputConnection();
           if (conn != null)
-            conn.performEditorAction(_config.editor_config.actionId);
+          {
+            if (_translatePanel != null && _translatePanel.active())
+              conn.commitText("\n", 1);
+            else
+              conn.performEditorAction(_config.editor_config.actionId);
+          }
           break;
 
         case SWITCH_FORWARD:
@@ -577,7 +594,8 @@ public class Keyboard2 extends InputMethodService
 
     public InputConnection getCurrentInputConnection()
     {
-      return Keyboard2.this.getCurrentInputConnection();
+      InputConnection current = Keyboard2.this.getCurrentInputConnection();
+      return _translatePanel == null ? current : _translatePanel.keyboardConnection(current);
     }
 
     public Handler getHandler()

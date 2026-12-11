@@ -26,8 +26,8 @@ android {
     applicationId = "id.iing.keyboardpro"
     minSdk = 21
     targetSdk = 36
-    versionCode = 107
-    versionName = "1.7"
+    versionCode = 108
+    versionName = "1.8"
     vectorDrawables.generatedDensities() // Reproducibility
   }
 
