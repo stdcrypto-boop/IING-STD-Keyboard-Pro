@@ -35,21 +35,47 @@ jobs:
           DEBUG_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           DEBUG_KEY_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           DEBUG_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-        run: gradle --no-daemon testDebugUnitTest assembleDebug
+        run: gradle --no-daemon :testDebugUnitTest :assembleDebug :translator:assembleDebug
       - name: Test pull request
         if: github.event_name == 'pull_request'
-        run: gradle --no-daemon testDebugUnitTest assembleDebug
+        run: gradle --no-daemon :testDebugUnitTest :assembleDebug :translator:assembleDebug
       - run: python3 scripts/test-iing-layouts.py
       - run: |
-          cp build/outputs/apk/debug/*.apk IING-STD-Keyboard-Pro-1.6.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify IING-STD-Keyboard-Pro-1.6.apk
+          cp build/outputs/apk/debug/*.apk IING-STD-Keyboard-Pro-1.7.apk
+          cp translator/build/outputs/apk/debug/translator-debug.apk IING-STD-Translate-Offline-1.7.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify IING-STD-Keyboard-Pro-1.7.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify IING-STD-Translate-Offline-1.7.apk
           if [ "${{ github.event_name }}" != "pull_request" ]; then
-            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs IING-STD-Keyboard-Pro-1.6.apk | grep -i 'cf590ee2ba063a8c5d4cfd6c83a6c92a07baa861'
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs IING-STD-Keyboard-Pro-1.7.apk | grep -i 'cf590ee2ba063a8c5d4cfd6c83a6c92a07baa861'
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs IING-STD-Translate-Offline-1.7.apk | grep -i 'cf590ee2ba063a8c5d4cfd6c83a6c92a07baa861'
           fi
-          sha256sum IING-STD-Keyboard-Pro-1.6.apk > SHA256SUMS.txt
+          sha256sum IING-STD-Keyboard-Pro-1.7.apk IING-STD-Translate-Offline-1.7.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: IING-STD-Keyboard-Pro
           path: |
-            IING-STD-Keyboard-Pro-1.6.apk
+            IING-STD-Keyboard-Pro-1.7.apk
+            IING-STD-Translate-Offline-1.7.apk
             SHA256SUMS.txt
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: IING-STD-Keyboard-Pro
+      - name: Publish verified APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          if gh release view v1.7 >/dev/null 2>&1; then
+            exit 0
+          fi
+          gh release create v1.7 --target "$GITHUB_SHA" --title "IING-STD Keyboard Pro 1.7" \
+            --notes "Instal kedua APK. Pilih teks di kolom ketik, ketuk Translate, dan unduh model pertama kali lewat Wi-Fi. Terjemahan berjalan di perangkat. Fitur ini dinonaktifkan di Termux dan kolom password." \
+            IING-STD-Keyboard-Pro-1.7.apk IING-STD-Translate-Offline-1.7.apk SHA256SUMS.txt

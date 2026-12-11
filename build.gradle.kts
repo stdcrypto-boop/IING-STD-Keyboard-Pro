@@ -26,8 +26,8 @@ android {
     applicationId = "id.iing.keyboardpro"
     minSdk = 21
     targetSdk = 36
-    versionCode = 106
-    versionName = "1.6"
+    versionCode = 107
+    versionName = "1.7"
     vectorDrawables.generatedDensities() // Reproducibility
   }
 
@@ -200,4 +200,9 @@ tasks.named("preBuild") {
   // checked in the repository that don't need to be updated during regular
   // builds.
   mustRunAfter(genEmojis, genLayoutsList, compileComposeSequences, genMethodXml)
+}
+
+// Both APKs use the same certificate for the signature-protected local service.
+project(":translator").tasks.matching { it.name == "preBuild" }.configureEach {
+  dependsOn(initDebugKeystore)
 }

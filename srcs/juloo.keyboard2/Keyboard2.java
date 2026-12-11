@@ -41,6 +41,7 @@ public class Keyboard2 extends InputMethodService
   private Keyboard2View _keyboard_layout_view;
   private CandidatesView _candidates_view;
   private Suggestions _suggestions;
+  private TranslatePanel _translatePanel;
   private KeyEventHandler _keyeventhandler;
   /** If not 'null', the layout to use instead of [_config.current_layout]. */
   private KeyboardData _currentSpecialLayout;
@@ -171,6 +172,8 @@ public class Keyboard2 extends InputMethodService
 
   @Override
   public void onDestroy() {
+    if (_translatePanel != null)
+      _translatePanel.close();
     DirectBootAwarePreferences.get_shared_preferences(this)
         .unregisterOnSharedPreferenceChangeListener(this);
     _foldStateTracker.close();
@@ -179,7 +182,12 @@ public class Keyboard2 extends InputMethodService
 
   private void create_keyboard_view()
   {
+    if (_translatePanel != null)
+      _translatePanel.close();
     _keyboard_container_view = (ViewGroup)inflate_view(R.layout.keyboard);
+    _translatePanel = new TranslatePanel(this,
+        _keyboard_container_view.findViewById(R.id.translate_toolbar));
+    _translatePanel.refresh(getCurrentInputEditorInfo());
     _keyboard_layout_view = (Keyboard2View)_keyboard_container_view.findViewById(R.id.keyboard_view);
     _candidates_view = (CandidatesView)_keyboard_container_view.findViewById(R.id.candidates_view);
   }
@@ -283,6 +291,7 @@ public class Keyboard2 extends InputMethodService
   public void onStartInputView(EditorInfo info, boolean restarting)
   {
     super.onStartInputView(info, restarting);
+    _translatePanel.refresh(info);
     _terminal = ProWords.terminal(info.packageName);
     _config.editor_config.refresh(info, getResources());
     if (_terminal)
@@ -390,6 +399,8 @@ public class Keyboard2 extends InputMethodService
   public void onUpdateSelection(int oldSelStart, int oldSelEnd, int newSelStart, int newSelEnd, int candidatesStart, int candidatesEnd)
   {
     super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
+    if (_translatePanel != null && (oldSelStart != newSelStart || oldSelEnd != newSelEnd))
+      _translatePanel.close();
     _keyeventhandler.selection_updated(oldSelStart, newSelStart, newSelEnd);
     if ((oldSelStart == oldSelEnd) != (newSelStart == newSelEnd))
       _keyboard_layout_view.set_selection_state(newSelStart != newSelEnd);
@@ -398,6 +409,7 @@ public class Keyboard2 extends InputMethodService
   @Override
   public void onFinishInputView(boolean finishingInput)
   {
+    _translatePanel.refresh(null);
     super.onFinishInputView(finishingInput);
     _keyboard_layout_view.reset();
   }

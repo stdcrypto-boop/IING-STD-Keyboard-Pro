@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="iing_translate">Translate</string>
+  <string name="iing_translate_source">Bahasa sumber</string>
+  <string name="iing_translate_target">Bahasa tujuan</string>
+  <string name="iing_translate_download">Unduh model lewat Wi-Fi</string>
+  <string name="iing_translate_action">Translate with Google</string>
+  <string name="iing_translate_insert">Masukkan hasil</string>
+  <string name="iing_translate_offline">Setelah model diunduh, penerjemahan berjalan di perangkat.</string>
+  <string name="iing_translate_select">Blok teks yang ingin diterjemahkan di kolom ketik, lalu ketuk Translate.</string>
+  <string name="iing_translate_too_long">Pilih maksimal 2.000 karakter sekali terjemah.</string>
+  <string name="iing_translate_changed">Pilihan teks berubah atau kolom ini menolak hasil. Pilih teks kembali.</string>
+  <string name="iing_translate_different">Pilih dua bahasa yang berbeda.</string>
+  <string name="iing_translate_downloading">Menyiapkan model. Unduhan memerlukan Wi-Fi.</string>
+  <string name="iing_translate_downloaded">Model siap. Ketuk Translate with Google.</string>
+  <string name="iing_translate_download_failed">Model gagal disiapkan. Periksa Wi-Fi dan ruang penyimpanan.</string>
+  <string name="iing_translate_running">Menerjemahkan di perangkat…</string>
+  <string name="iing_translate_failed">Terjemahan gagal. Siapkan model bahasa lalu coba lagi.</string>
+  <string name="iing_translate_preview">Pratinjau hasil</string>
+  <string name="iing_translate_attribution">Powered by Google Translate</string>
+  <string name="iing_translate_terms">Ketentuan terjemahan</string>
+  <string name="iing_translate_disclaimer">THIS SERVICE MAY CONTAIN TRANSLATIONS POWERED BY GOOGLE. GOOGLE DISCLAIMS ALL WARRANTIES RELATED TO THE TRANSLATIONS, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OF ACCURACY, RELIABILITY, AND ANY IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.</string>
+  <string name="iing_translate_service_missing">Pasang IING-STD Translate Offline dari rilis GitHub yang sama.</string>
+</resources>

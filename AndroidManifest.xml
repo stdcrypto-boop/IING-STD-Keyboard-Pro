@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" android:hardwareAccelerated="false">
   <uses-permission android:name="android.permission.VIBRATE"/>
+  <uses-permission android:name="id.iing.translator.USE_TRANSLATION"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
@@ -37,6 +38,7 @@
 
   <!-- To query enabled input methods for voice IME detection -->
   <queries>
+    <package android:name="id.iing.translator"/>
     <intent>
       <action android:name="android.view.InputMethod" />
     </intent>

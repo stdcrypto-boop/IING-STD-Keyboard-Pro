@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <permission android:name="id.iing.translator.USE_TRANSLATION" android:protectionLevel="signature"/>
+  <application android:label="IING-STD Translate Offline" android:allowBackup="false"
+    android:usesCleartextTraffic="false">
+    <service android:name=".OfflineTranslationService" android:exported="true"
+      android:permission="id.iing.translator.USE_TRANSLATION"/>
+  </application>
+</manifest>

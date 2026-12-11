@@ -15,3 +15,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "IING-STD-Keyboard-Pro"
+
+include(":translator")
